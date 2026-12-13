@@ -115,6 +115,37 @@ head -n 3 submit/核验结果.csv
 ~/carbon092/submit/核验结果.csv
 ```
 
+## 可选：赛场内网 Qwen3.6 输入恢复智能体
+
+`carbon_audit_recovery_agent/` 是可选的前置适配层，不替代 0.9.3 主链。它只向赛场内网 Qwen3.6 发送文件名、编码、表头、行数等结构元数据，并限制模型只能选择已注册的映射/适配工具；原始输入保持只读，不能由模型任意执行代码或虚构业务数据。
+
+仅当 0.9.3 不能自动识别现场输入结构时才使用。先按上文导入 `carbon-audit-pipeline:0.9.3`，在本仓库根目录构建恢复器：
+
+```bash
+docker build -f carbon_audit_recovery_agent/Dockerfile \
+  -t carbon-audit-recovery-agent:0.1 .
+```
+
+领取现场 Key 后创建本地配置文件（该文件已被 `.gitignore` 排除）：
+
+```bash
+cd ~/Digital_id/carbon_audit_recovery_agent
+cp internal_llm.txt.template internal_llm.txt
+# 编辑 internal_llm.txt，仅填写 LLM_API_KEY= 后的现场 Key
+```
+
+运行恢复器。它会将最终两张提交表写入 `~/carbon092/recovery_output/`，审计轨迹单独写入 `~/carbon092/audit/`：
+
+```bash
+cd ~/Digital_id/carbon_audit_recovery_agent
+bash run_recovery_agent.sh \
+  /mnt/data/sjysx \
+  ~/carbon092/recovery_output \
+  ~/carbon092/audit
+```
+
+若内网 API 不可用且八张表能被唯一识别，恢复器会自动使用确定性映射；存在歧义、缺表或主链失败时会停止，并在 `audit/recovery_trace.json` 中说明原因。
+
 ## 常用排查命令
 
 ```bash

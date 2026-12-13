@@ -1,0 +1,4 @@
+# 赛场现场复制为 internal_llm.txt；不要把现场 Key 放入镜像或提交包。
+LLM_API_KEY=
+LLM_BASE_URL=http://172.16.4.3:8080/v1
+LLM_MODEL=Qwen3.6-35B-A3B
