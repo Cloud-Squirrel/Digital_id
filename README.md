@@ -2,7 +2,7 @@
 
 ## 双碳核验与核算赛场运行包（0.9.3）
 
-本仓库保留原有手写数字识别代码，并新增赛题八的现场运行辅助代码。核验核算主链由合作方提供的 Docker 镜像 `carbon-audit-pipeline_0.9.3.tar` 承载；镜像、竞赛数据、结果模板、现场 Key 和运行结果均不提交到 GitHub。
+本仓库保留原有手写数字识别代码，并新增赛题八的现场运行辅助代码。核验核算主链由合作方提供的 Docker 镜像 `carbon-audit-pipeline_0.9.3.tar` 承载，并以 Git LFS 保存；竞赛数据、结果模板、现场 Key 和运行结果均不提交到 GitHub。
 
 `0.9.3` 新增压缩包自动解压、按表集选择输入、输出挂载校验和原子写盘；核验与核算逻辑不变。镜像入口为：
 
@@ -12,16 +12,29 @@ python -m app.main --input-dir /input --output-dir /output
 
 ## 交付文件
 
-赛前通过 SFTP 上传到 Ubuntu 服务器的 `~/carbon092/`：
+赛前将下列文件准备到 Ubuntu 服务器的 `~/carbon092/`：
 
 ```text
-carbon-audit-pipeline_0.9.3.tar       # 合作方提供，未纳入 GitHub
+carbon-audit-pipeline_0.9.3.tar       # Git LFS 中的合作方镜像
 templates/核算结果_模板.csv             # 合作方提供，未纳入 GitHub
 templates/核验结果_模板.csv             # 合作方提供，未纳入 GitHub
 assemble_submission.py                # 本仓库 carbon_audit_093/ 下的文件
 ```
 
-可用图形化 SFTP 上传；如使用命令行，以下命令在**本机**执行，替换账号、地址和本地文件路径：
+建议先用 Git LFS 下载镜像和脚本，再通过 SFTP 上传两份结果模板。以下命令在 Ubuntu 服务器执行（需处于允许联网时段）：
+
+```bash
+cd ~
+git clone https://github.com/Cloud-Squirrel/Digital_id.git
+cd ~/Digital_id
+git lfs pull
+
+mkdir -p ~/carbon092/templates
+cp carbon_audit_093/carbon-audit-pipeline_0.9.3.tar ~/carbon092/
+cp carbon_audit_093/assemble_submission.py ~/carbon092/
+```
+
+如无法使用 GitHub 或 Git LFS，可改用图形化 SFTP 上传。命令行 SFTP 示例在**本机**执行，替换账号、地址和本地文件路径：
 
 ```bash
 sftp <用户名>@<服务器地址>
