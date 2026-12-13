@@ -10,6 +10,29 @@
 python -m app.main --input-dir /input --output-dir /output
 ```
 
+## 仓库内最小冒烟样例
+
+`carbon_audit_093/sample_input/` 含八张必需 CSV 的表头和前 5 条记录，仅用于验证 Docker 镜像能加载、输入表能识别、输出目录能写入。它不是完整竞赛数据，不能用于评估精度，也不能直接用于按正式模板提交。
+
+在已执行 `git lfs pull` 并导入镜像后，可在 Ubuntu 运行：
+
+```bash
+cd ~/Digital_id
+mkdir -p /tmp/carbon092-smoke-output
+rm -f /tmp/carbon092-smoke-output/核算结果.csv /tmp/carbon092-smoke-output/核验结果.csv
+
+docker run --rm --network none \
+  -v "$PWD/carbon_audit_093/sample_input":/input:ro \
+  -v /tmp/carbon092-smoke-output:/output \
+  carbon-audit-pipeline:0.9.3
+
+ls -lh /tmp/carbon092-smoke-output
+head -n 3 /tmp/carbon092-smoke-output/核算结果.csv
+head -n 3 /tmp/carbon092-smoke-output/核验结果.csv
+```
+
+若此处能生成两张结果 CSV，则镜像加载、挂载、基本输入接口和写盘流程均正常；之后再切换为组委会下发的正式输入目录。
+
 ## 交付文件
 
 赛前将下列文件准备到 Ubuntu 服务器的 `~/carbon092/`：
