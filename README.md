@@ -1,0 +1,116 @@
+# Digital_id
+
+## 双碳核验与核算赛场运行包（0.9.3）
+
+本仓库保留原有手写数字识别代码，并新增赛题八的现场运行辅助代码。核验核算主链由合作方提供的 Docker 镜像 `carbon-audit-pipeline_0.9.3.tar` 承载；镜像、竞赛数据、结果模板、现场 Key 和运行结果均不提交到 GitHub。
+
+`0.9.3` 新增压缩包自动解压、按表集选择输入、输出挂载校验和原子写盘；核验与核算逻辑不变。镜像入口为：
+
+```text
+python -m app.main --input-dir /input --output-dir /output
+```
+
+## 交付文件
+
+赛前通过 SFTP 上传到 Ubuntu 服务器的 `~/carbon092/`：
+
+```text
+carbon-audit-pipeline_0.9.3.tar       # 合作方提供，未纳入 GitHub
+templates/核算结果_模板.csv             # 合作方提供，未纳入 GitHub
+templates/核验结果_模板.csv             # 合作方提供，未纳入 GitHub
+assemble_submission.py                # 本仓库 carbon_audit_093/ 下的文件
+```
+
+可用图形化 SFTP 上传；如使用命令行，以下命令在**本机**执行，替换账号、地址和本地文件路径：
+
+```bash
+sftp <用户名>@<服务器地址>
+mkdir carbon092
+put /本地路径/carbon-audit-pipeline_0.9.3.tar carbon092/
+put /本地路径/核算结果_模板.csv carbon092/templates/
+put /本地路径/核验结果_模板.csv carbon092/templates/
+put /本地路径/assemble_submission.py carbon092/
+bye
+```
+
+> 若 SFTP 不支持直接上传到尚未创建的 `templates/`，先 SSH 登录服务器并执行 `mkdir -p ~/carbon092/templates`，再上传。
+
+## Ubuntu / SSH 一次性准备
+
+以下命令在 Ubuntu SSH 终端执行：
+
+```bash
+mkdir -p ~/carbon092/templates ~/carbon092/raw_output ~/carbon092/submit
+cd ~/carbon092
+
+# 导入合作方 0.9.3 镜像；成功后应显示 Loaded image
+docker load -i carbon-audit-pipeline_0.9.3.tar
+
+# 确认镜像标签
+docker image ls | grep carbon-audit-pipeline
+```
+
+## 运行 0.9.3 主链
+
+假定组委会输入目录为 `/mnt/data/sjysx`。若现场实际目录不同，只替换这一个宿主机路径；容器内路径固定为 `/input`、`/output`。
+
+```bash
+cd ~/carbon092
+
+# 清理上一次的两份原始结果，避免混入旧文件
+rm -f raw_output/核算结果.csv raw_output/核验结果.csv
+
+# 运行主链：不需要联网、GPU、API 或输入恢复智能体
+docker run --rm --name carbon092 --network none \
+  -v /mnt/data/sjysx:/input:ro \
+  -v "$PWD/raw_output":/output \
+  carbon-audit-pipeline:0.9.3 \
+  --input-dir /input --output-dir /output | tee run.log
+```
+
+如果组委会将数据作为压缩包放在某一目录，0.9.3 会自动解压并选择可用表集；仍将**包含该压缩包的目录**挂载到 `/input`，无需先手工解压。
+
+运行后先检查：
+
+```bash
+ls -lh raw_output
+head -n 3 raw_output/核算结果.csv
+head -n 3 raw_output/核验结果.csv
+tail -n 50 run.log
+```
+
+## 按模板生成最终提交文件
+
+合作方说明要求将模板信用代码中的 `MA` 改为 `MB`，并按模板预置的“统一社会信用代码 + 年份”行顺序填入结果。不要用 Excel 手工排序或直接把结果文件追加到模板末尾。
+
+```bash
+cd ~/carbon092
+python3 assemble_submission.py \
+  --raw-dir "$PWD/raw_output" \
+  --template-dir "$PWD/templates" \
+  --output-dir "$PWD/submit"
+
+ls -lh submit
+head -n 3 submit/核算结果.csv
+head -n 3 submit/核验结果.csv
+```
+
+脚本会在键缺失、键重复或键集合不一致时停止，不生成可能错位的提交文件。最终仅提交：
+
+```text
+~/carbon092/submit/核算结果.csv
+~/carbon092/submit/核验结果.csv
+```
+
+## 常用排查命令
+
+```bash
+pwd                         # 当前目录
+ls -lah                     # 查看文件
+docker images               # 查看已导入镜像
+docker ps -a                # 查看容器状态
+tail -n 100 run.log         # 查看运行日志最后 100 行
+rm -f 明确文件名            # 仅删除明确指定的文件
+```
+
+不要在不确定的目录执行 `rm -rf`。若 Docker 未启动或没有权限，先联系竞赛环境管理员，不要自行安装或升级 Docker。

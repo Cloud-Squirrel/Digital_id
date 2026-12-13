@@ -1,0 +1,10 @@
+# Competition image, data, credentials and generated submissions must stay local.
+*.tar
+*.zip
+*.key
+internal_llm.txt
+input/
+raw_output/
+submit/
+templates/
+*.log
